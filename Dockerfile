@@ -28,4 +28,6 @@ ENV PORT=80 \
     SESSION_DRIVER=array \
     QUEUE_CONNECTION=sync
 
+COPY Caddyfile /etc/frankenphp/Caddyfile
+
 CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
