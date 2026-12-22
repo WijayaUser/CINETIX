@@ -170,6 +170,13 @@ function updateScheduleVisibility() {
     updateSelectionSummary();
 }
 
+function cinemaHasSlot(cinemaId, movieId, date) {
+    return [...document.querySelectorAll('.schedule-row')]
+        .filter((row) => row.dataset.cinemaId === String(cinemaId))
+        .some((row) => [...row.querySelectorAll('.schedule-times button')]
+            .some((slot) => slot.dataset.movieId === String(movieId) && slot.dataset.showDate === date));
+}
+
 function setMovieSchedules(movieId) {
     const dates = [...document.querySelectorAll('.date-row button')];
     let firstDate = null;
@@ -224,6 +231,12 @@ function setPosterImage(container, path) {
 
 document.querySelectorAll('.movie-card').forEach((card) => {
     setPosterImage(card.querySelector('.poster'), card.dataset.poster);
+    card.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            card.click();
+        }
+    });
     card.addEventListener('click', () => {
         document.querySelector('#detailTitle').textContent = card.dataset.movie;
         document.querySelector('#detailMeta').textContent = card.dataset.meta;
@@ -280,6 +293,17 @@ document.querySelectorAll('.date-row button').forEach((button) => {
         if (button.hidden) return;
         button.parentElement.querySelectorAll('button').forEach((item) => item.classList.remove('active'));
         button.classList.add('active');
+
+        const movieId = dialog.dataset.movieId;
+        const date = button.dataset.date;
+        if (!cinemaHasSlot(dialog.dataset.cinemaId, movieId, date)) {
+            const alternative = [...document.querySelectorAll('.cinema-option')]
+                .find((option) => cinemaHasSlot(option.dataset.cinemaId, movieId, date));
+            if (alternative) {
+                selectCinema(alternative.dataset.cinemaId);
+                return;
+            }
+        }
         updateScheduleVisibility();
     });
 });
@@ -361,9 +385,14 @@ document.querySelector('#chooseSeatsButton')?.addEventListener('click', () => {
     document.querySelector('#seatMovie').textContent = document.querySelector('#detailTitle').textContent;
     document.querySelector('#seatCinema').textContent = `${selectedCinema.dataset.cinemaName} · ${selectedTime.dataset.studio}`;
     document.querySelector('#seatSchedule').textContent = `${selectedDate.dataset.dateLabel} · ${selectedTime.dataset.showTime}`;
-    document.querySelector('#seatView').dataset.scheduleId = selectedTime.dataset.scheduleId;
-    document.querySelector('#seatView').dataset.ticketPrice = selectedTime.dataset.price;
+    const seatView = document.querySelector('#seatView');
+    seatView.dataset.scheduleId = selectedTime.dataset.scheduleId;
+    seatView.dataset.ticketPrice = selectedTime.dataset.price;
+    seatView.dataset.bookingCreated = 'false';
+    document.querySelector('#bookingMessage').hidden = true;
+    document.querySelectorAll('[id^="snackCount"]').forEach((count) => { count.textContent = '0'; });
     showView('seat');
+    loadSeatAvailability(selectedTime.dataset.scheduleId);
 });
 
 const seatMap = document.querySelector('#seatMap');
@@ -405,11 +434,6 @@ if (seatMap) {
             seat.textContent = number;
             seat.dataset.seat = seatName;
             seat.setAttribute('aria-label', `Kursi ${seatName}`);
-            if (seatName === 'D4' || seatName === 'F8' || seatName === 'G6') {
-                seat.classList.add('booked');
-                seat.disabled = true;
-                seat.textContent = '×';
-            }
             seat.addEventListener('click', () => {
                 if (seat.classList.contains('selected')) {
                     seat.classList.remove('selected');
@@ -424,6 +448,49 @@ if (seatMap) {
         }
         seatMap.appendChild(rowElement);
     });
+}
+
+function seatsUrl(scheduleId) {
+    return document.querySelector('meta[name="schedule-seats-url"]').content.replace('__ID__', encodeURIComponent(scheduleId));
+}
+
+// Semua kursi tersedia, kecuali yang sudah dipesan lewat transaksi valid (data dari server).
+async function loadSeatAvailability(scheduleId, { resetSelection = true } = {}) {
+    if (!seatMap) return;
+    if (resetSelection) selectedSeatNames.clear();
+    seatMap.querySelectorAll('.seat-button').forEach((seat) => {
+        seat.classList.remove('booked', 'selected');
+        seat.disabled = false;
+        seat.textContent = seat.dataset.seat.slice(1);
+    });
+    updateSeatSummary();
+
+    let taken = [];
+    try {
+        const response = await fetch(seatsUrl(scheduleId), {
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+        });
+        if (!response.ok) throw new Error();
+        taken = (await response.json()).taken ?? [];
+    } catch (error) {
+        showBookingMessage('Status kursi belum dapat dimuat. Kursi yang sudah dipesan tetap ditolak saat pesanan dibuat.', 'error');
+    }
+
+    // Abaikan hasil lama bila pengguna sudah pindah ke jadwal lain.
+    if (document.querySelector('#seatView').dataset.scheduleId !== String(scheduleId)) return;
+
+    taken.forEach((name) => {
+        const seat = seatMap.querySelector(`[data-seat="${name}"]`);
+        if (!seat) return;
+        seat.classList.add('booked');
+        seat.classList.remove('selected');
+        seat.disabled = true;
+        seat.textContent = '×';
+        selectedSeatNames.delete(name);
+    });
+    selectedSeatNames.forEach((name) => seatMap.querySelector(`[data-seat="${name}"]`)?.classList.add('selected'));
+    updateSeatSummary();
 }
 
 document.querySelectorAll('[data-food]').forEach((button) => {
@@ -533,6 +600,8 @@ document.querySelector('#payButton')?.addEventListener('click', async () => {
     } catch (error) {
         showBookingMessage(error.message, 'error');
         updateSeatSummary();
+        // Kursi bisa saja baru diambil orang lain: muat ulang status kursi, pilihan lain dipertahankan.
+        loadSeatAvailability(payload.schedule_id, { resetSelection: false });
     }
 });
 

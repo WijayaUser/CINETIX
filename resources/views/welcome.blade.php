@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="bookings-url" content="{{ route('bookings.store') }}">
     <meta name="my-bookings-url" content="{{ route('bookings.history') }}">
+    <meta name="schedule-seats-url" content="{{ route('schedules.seats', ['schedule' => '__ID__']) }}">
     <meta name="is-customer-authenticated" content="{{ auth()->check() && !auth()->user()->is_admin ? 'true' : 'false' }}">
     <title>CineTix — Pemesanan Tiket Bioskop</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -22,7 +23,7 @@
             @auth
                 <span class="username">{{ auth()->user()->name }}</span>
                 <span class="avatar" aria-label="Avatar {{ auth()->user()->name }}">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(auth()->user()->name, 0, 1)) }}</span>
-                <form method="post" action="{{ auth()->user()->is_admin ? route('admin.logout') : route('logout') }}">@csrf<button class="text-button" type="submit">Keluar</button></form>
+                <form method="post" action="{{ auth()->user()->is_admin ? route('admin.logout') : route('logout') }}">@csrf<button class="account-logout" type="submit">Keluar</button></form>
             @else
                 <a class="secondary account-login" href="{{ route('login') }}">Masuk</a>
             @endauth
@@ -67,9 +68,9 @@
                             $minutes = $movie->duration_minutes ? $movie->duration_minutes % 60 : null;
                             $duration = $minutes !== null ? ($hours ? $hours . 'j ' : '') . $minutes . 'm' : 'durasi belum diumumkan';
                             $ratingLabel = $movie->rating === null ? '—' : number_format((float) $movie->rating, 1, ',', '');
-                            $startingPrice = $schedules->where('movie_id', $movie->id)->min('price');
+                            $startingPrice = optional($schedulesByMovie->get($movie->id))->min('price');
                         @endphp
-                        <article class="movie-card" data-id="{{ $movie->id }}" data-movie="{{ $movie->title }}" data-poster="{{ $movie->poster_path }}" data-trailer="{{ $movie->trailer_url }}" data-rating="{{ $ratingLabel }}" data-rating-value="{{ $movie->rating ?? '' }}" data-age="{{ $movie->age_rating }}" data-genre="{{ $movie->genre }}" data-meta="{{ $movie->genre }} · {{ $duration }} · {{ $movie->release_year }}" data-category="{{ $movie->category }}" data-synopsis="{{ $movie->synopsis }}" data-available-from="{{ optional($movie->available_from)->format('Y-m-d') }}">
+                        <article class="movie-card" tabindex="0" role="button" data-id="{{ $movie->id }}" data-movie="{{ $movie->title }}" data-poster="{{ $movie->poster_path }}" data-trailer="{{ $movie->trailer_url }}" data-rating="{{ $ratingLabel }}" data-rating-value="{{ $movie->rating ?? '' }}" data-age="{{ $movie->age_rating }}" data-genre="{{ $movie->genre }}" data-meta="{{ $movie->genre }} · {{ $duration }} · {{ $movie->release_year }}" data-category="{{ $movie->category }}" data-synopsis="{{ $movie->synopsis }}" data-available-from="{{ optional($movie->available_from)->format('Y-m-d') }}">
                             <div class="poster poster-dynamic">
                                 <img class="poster-image" alt="" hidden>
                                 <span class="rating">{{ $ratingLabel }}</span>
@@ -78,10 +79,13 @@
                             </div>
                             <div class="movie-info">
                                 <h2>{{ $movie->title }}</h2>
-                                <div class="badges">@if ($movie->category === 'Premier')<span class="premier">Premier</span>@endif</div>
-                                <p class="meta">{{ $movie->genre }}, {{ $duration }}</p>
-                                <p class="meta">{{ $startingPrice !== null ? 'Tiket mulai Rp ' . number_format($startingPrice, 0, ',', '.') : 'Harga belum tersedia' }}</p>
-                                <p class="meta availability-label">{{ $movie->available_from ? 'Mulai tayang ' . $movie->available_from->locale('id')->translatedFormat('d M Y') : 'Tanggal tayang belum diatur' }}</p>
+                                <p class="meta-line">
+                                    @if ($movie->category === 'Premier')<span class="premier-badge">Premier</span>@endif
+                                    <span>{{ $movie->genre }}</span>
+                                    <span>{{ $minutes !== null ? $duration : 'Durasi segera' }}</span>
+                                </p>
+                                <p class="price-line">{!! $startingPrice !== null ? 'Mulai <strong>Rp ' . number_format($startingPrice, 0, ',', '.') . '</strong>' : 'Harga belum tersedia' !!}</p>
+                                <p class="availability-label">{{ $movie->available_from ? 'Tayang ' . $movie->available_from->locale('id')->translatedFormat('d M Y') : 'Tanggal tayang belum diatur' }}</p>
                             </div>
                         </article>
                     @empty

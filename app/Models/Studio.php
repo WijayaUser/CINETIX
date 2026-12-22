@@ -15,4 +15,9 @@ class Studio extends Model
     {
         return $this->belongsTo(Cinema::class);
     }
+
+    public function schedules()
+    {
+        return $this->hasMany(Schedule::class);
+    }
 }

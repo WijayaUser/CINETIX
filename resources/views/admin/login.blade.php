@@ -11,9 +11,10 @@
     <main class="admin-login-shell">
         <form class="admin-login-card" method="post" action="{{ route('admin.login.submit') }}">
             @csrf
-            <a class="brand" href="{{ url('/') }}"><span>Cine</span><strong>Tix</strong></a>
+            <a class="brand" href="{{ url('/') }}" aria-label="CineTix"><span>Cine</span><strong>Tix</strong></a>
+            <span class="auth-eyebrow">Panel admin</span>
             <h1>Masuk admin</h1>
-            <p>Gunakan akun admin CineTix untuk mengelola data.</p>
+            <p class="auth-lead">Gunakan akun admin CineTix untuk mengelola data.</p>
             @if ($errors->any())
                 <div class="message error">{{ $errors->first() }}</div>
             @endif
@@ -28,8 +29,10 @@
             </div>
             <label class="remember-label"><input type="checkbox" name="remember" value="1"> Ingat saya</label>
             <button class="primary full-width" type="submit">Masuk</button>
-            <a class="text-button" href="{{ route('login') }}">Masuk sebagai pelanggan</a>
-            <a class="text-button" href="{{ url('/') }}">Kembali ke CineTix</a>
+            <div class="auth-links">
+                <a href="{{ route('login') }}">Masuk sebagai pelanggan</a>
+                <a href="{{ url('/') }}">Kembali ke CineTix</a>
+            </div>
         </form>
     </main>
 </body>

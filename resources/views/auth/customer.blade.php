@@ -11,9 +11,10 @@
     <main class="admin-login-shell">
         <form class="admin-login-card" method="post" action="{{ $mode === 'register' ? route('register.submit') : route('login.submit') }}">
             @csrf
-            <a class="brand" href="{{ route('home') }}"><span>Cine</span><strong>Tix</strong></a>
+            <a class="brand" href="{{ route('home') }}" aria-label="CineTix"><span>Cine</span><strong>Tix</strong></a>
+            <span class="auth-eyebrow">{{ $mode === 'register' ? 'Akun baru' : 'Pelanggan' }}</span>
             <h1>{{ $mode === 'register' ? 'Buat akun pelanggan' : 'Masuk pelanggan' }}</h1>
-            <p>{{ $mode === 'register' ? 'Daftar untuk menyimpan dan melihat riwayat tiket.' : 'Masuk untuk melihat riwayat tiket CineTix.' }}</p>
+            <p class="auth-lead">{{ $mode === 'register' ? 'Daftar untuk menyimpan dan melihat riwayat tiket.' : 'Masuk untuk melihat riwayat tiket CineTix.' }}</p>
             @if ($errors->any())
                 <div class="message error">{{ $errors->first() }}</div>
             @endif
@@ -46,8 +47,10 @@
                 {{ $mode === 'register' ? 'Sudah punya akun?' : 'Belum punya akun?' }}
                 <a href="{{ $mode === 'register' ? route('login') : route('register') }}">{{ $mode === 'register' ? 'Masuk' : 'Daftar' }}</a>
             </p>
-            <a class="text-button" href="{{ route('admin.login') }}">Masuk admin</a>
-            <a class="text-button" href="{{ route('home') }}">Kembali ke CineTix</a>
+            <div class="auth-links">
+                <a href="{{ route('admin.login') }}">Masuk admin</a>
+                <a href="{{ route('home') }}">Kembali ke CineTix</a>
+            </div>
         </form>
     </main>
 </body>

@@ -24,4 +24,9 @@ class Movie extends Model
     ];
 
     protected $casts = ['available_from' => 'date'];
+
+    public function schedules()
+    {
+        return $this->hasMany(Schedule::class);
+    }
 }

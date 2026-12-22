@@ -4,10 +4,7 @@ use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\ResourceController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CustomerAuthController;
-use App\Models\Cinema;
-use App\Models\Movie;
-use App\Models\Schedule;
-use App\Models\Snack;
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -21,27 +18,13 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/', function () {
-    return view('welcome', [
-        'movies' => Movie::query()->where('release_year', 2026)->orderBy('title')->get(),
-        'cinemas' => Cinema::query()->with('studios')->orderByRaw('distance_km IS NULL')->orderBy('distance_km')->orderBy('name')->get(),
-        'schedules' => Schedule::query()
-            ->with(['movie', 'studio.cinema'])
-            ->whereDate('show_date', '>=', now()->toDateString())
-            ->whereHas('movie', fn ($query) => $query
-                ->where('release_year', 2026)
-                ->where(fn ($query) => $query->whereNull('available_from')->orWhereColumn('movies.available_from', '<=', 'schedules.show_date')))
-            ->orderBy('show_date')
-            ->orderBy('show_time')
-            ->get(),
-        'snacks' => Snack::query()->where('available', true)->orderBy('name')->get(),
-    ]);
-})->name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/login', [CustomerAuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [CustomerAuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
 Route::get('/register', [CustomerAuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [CustomerAuthController::class, 'register'])->middleware('throttle:5,1')->name('register.submit');
 Route::post('/logout', [CustomerAuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::get('/schedules/{schedule}/seats', [BookingController::class, 'seats'])->middleware('throttle:60,1')->name('schedules.seats');
 Route::post('/bookings', [BookingController::class, 'store'])->middleware('throttle:10,1')->name('bookings.store');
 Route::get('/my-bookings', [BookingController::class, 'history'])->middleware('auth')->name('bookings.history');
 

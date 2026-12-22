@@ -50,13 +50,7 @@ class BookingController extends Controller
                 ]);
             }
 
-            $reservedSeats = Booking::query()
-                ->where('schedule_id', $schedule->id)
-                ->whereIn('status', ['Menunggu bayar', 'Berhasil'])
-                ->pluck('seats')
-                ->flatMap(fn (string $seats) => explode(', ', $seats))
-                ->all();
-            $takenSeats = array_values(array_intersect($data['seats'], $reservedSeats));
+            $takenSeats = array_values(array_intersect($data['seats'], $schedule->takenSeats()));
             if ($takenSeats) {
                 throw ValidationException::withMessages([
                     'seats' => 'Kursi ' . implode(', ', $takenSeats) . ' baru saja dipesan. Pilih kursi lain.',
@@ -100,6 +94,14 @@ class BookingController extends Controller
             'message' => 'Pesanan berhasil dibuat dan masih menunggu pembayaran; pesanan belum lunas.',
             'booking' => $booking,
         ], 201);
+    }
+
+    public function seats(Schedule $schedule)
+    {
+        return response()->json([
+            'schedule_id' => $schedule->id,
+            'taken' => $schedule->takenSeats(),
+        ]);
     }
 
     public function history(Request $request)
