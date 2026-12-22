@@ -23,7 +23,7 @@ return new class extends Migration
             $table->time('show_time');
             $table->string('seats');
             $table->unsignedInteger('total');
-            $table->enum('status', ['Menunggu bayar', 'Berhasil', 'Gagal', 'Kedaluwarsa'])->default('Menunggu bayar');
+            $table->string('status', 40)->default('Menunggu Pembayaran');
             $table->enum('payment_method', ['QRIS', 'Tunai di loket']);
             $table->timestamps();
         });

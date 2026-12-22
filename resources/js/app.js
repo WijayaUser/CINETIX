@@ -55,7 +55,9 @@ function applyTicketFilter() {
         const matches = filter === 'all'
             || (filter === 'failed'
                 ? ['Gagal', 'Kedaluwarsa'].includes(row.dataset.status)
-                : row.dataset.status === filter);
+                : filter === 'pending'
+                    ? ['Menunggu Pembayaran', 'Menunggu Verifikasi Admin'].includes(row.dataset.status)
+                    : row.dataset.status === filter);
         row.hidden = !matches;
         if (matches) visibleCount += 1;
     });
@@ -93,6 +95,105 @@ document.querySelectorAll('.tabs').forEach((group) => {
 ['#genreFilter', '#ageFilter', '#ratingFilter'].forEach((selector) => {
     document.querySelector(selector).addEventListener('change', applyMovieFilters);
 });
+
+// Dropdown filter berbentuk kapsul. <select> asli tetap dipakai di belakang layar,
+// jadi logika filter di atas tidak berubah.
+const pillSelects = [];
+
+function enhanceFilterSelect(select) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'pill-select';
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'pill-select-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    const label = document.createElement('span');
+    label.className = 'pill-select-label';
+    trigger.append(label);
+    trigger.insertAdjacentHTML('beforeend', '<svg class="pill-select-chevron" width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+
+    const menu = document.createElement('ul');
+    menu.className = 'pill-select-menu';
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-label', select.getAttribute('aria-label') || 'Filter');
+    const items = [...select.options].map((option) => {
+        const item = document.createElement('li');
+        item.className = 'pill-select-option';
+        item.setAttribute('role', 'option');
+        item.tabIndex = -1;
+        item.dataset.value = option.value;
+        item.textContent = option.textContent;
+        menu.append(item);
+        return item;
+    });
+
+    select.before(wrapper);
+    wrapper.append(trigger, menu, select);
+    select.classList.add('is-enhanced');
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
+
+    function sync() {
+        label.textContent = select.selectedOptions[0]?.textContent ?? '';
+        wrapper.classList.toggle('has-value', select.value !== '');
+        trigger.setAttribute('aria-label', `${select.getAttribute('aria-label') || 'Filter'}: ${label.textContent}`);
+        items.forEach((item) => item.setAttribute('aria-selected', String(item.dataset.value === select.value)));
+    }
+
+    function close(returnFocus = false) {
+        menu.classList.remove('show');
+        wrapper.classList.remove('open');
+        trigger.setAttribute('aria-expanded', 'false');
+        if (returnFocus) trigger.focus({ preventScroll: true });
+    }
+
+    function open() {
+        pillSelects.forEach((other) => { if (other !== close) other(); });
+        const rect = trigger.getBoundingClientRect();
+        menu.style.minWidth = `${Math.max(rect.width, 170)}px`;
+        const left = Math.max(12, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 12));
+        menu.style.left = `${left}px`;
+        menu.style.top = `${rect.bottom + 8}px`;
+        menu.classList.add('show');
+        wrapper.classList.add('open');
+        trigger.setAttribute('aria-expanded', 'true');
+        (items.find((item) => item.getAttribute('aria-selected') === 'true') || items[0]).focus({ preventScroll: true });
+    }
+
+    function choose(item) {
+        select.value = item.dataset.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        sync();
+        close(true);
+    }
+
+    trigger.addEventListener('click', () => (wrapper.classList.contains('open') ? close() : open()));
+    trigger.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            open();
+        }
+    });
+    items.forEach((item) => item.addEventListener('click', () => choose(item)));
+    menu.addEventListener('keydown', (event) => {
+        const index = items.indexOf(document.activeElement);
+        if (event.key === 'ArrowDown') { event.preventDefault(); items[Math.min(index + 1, items.length - 1)].focus({ preventScroll: true }); }
+        else if (event.key === 'ArrowUp') { event.preventDefault(); items[Math.max(index - 1, 0)].focus({ preventScroll: true }); }
+        else if (event.key === 'Home') { event.preventDefault(); items[0].focus(); }
+        else if (event.key === 'End') { event.preventDefault(); items[items.length - 1].focus(); }
+        else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (index >= 0) choose(items[index]); }
+        else if (event.key === 'Escape') { event.preventDefault(); close(true); }
+        else if (event.key === 'Tab') close();
+    });
+    document.addEventListener('click', (event) => { if (!wrapper.contains(event.target)) close(); });
+    window.addEventListener('resize', () => close());
+    window.addEventListener('scroll', (event) => { if (!menu.contains(event.target)) close(); }, true);
+    pillSelects.push(close);
+    sync();
+}
+
+document.querySelectorAll('.filters select').forEach(enhanceFilterSelect);
 
 const dialog = document.querySelector('#movieDialog');
 
@@ -390,6 +491,7 @@ document.querySelector('#chooseSeatsButton')?.addEventListener('click', () => {
     seatView.dataset.ticketPrice = selectedTime.dataset.price;
     seatView.dataset.bookingCreated = 'false';
     document.querySelector('#bookingMessage').hidden = true;
+    resetPaymentBox();
     document.querySelectorAll('[id^="snackCount"]').forEach((count) => { count.textContent = '0'; });
     showView('seat');
     loadSeatAvailability(selectedTime.dataset.scheduleId);
@@ -462,6 +564,8 @@ async function loadSeatAvailability(scheduleId, { resetSelection = true } = {}) 
         seat.classList.remove('booked', 'selected');
         seat.disabled = false;
         seat.textContent = seat.dataset.seat.slice(1);
+        seat.title = '';
+        seat.setAttribute('aria-label', `Kursi ${seat.dataset.seat}`);
     });
     updateSeatSummary();
 
@@ -487,6 +591,8 @@ async function loadSeatAvailability(scheduleId, { resetSelection = true } = {}) 
         seat.classList.remove('selected');
         seat.disabled = true;
         seat.textContent = '×';
+        seat.title = 'Sudah Dipesan';
+        seat.setAttribute('aria-label', `Kursi ${name} Sudah Dipesan`);
         selectedSeatNames.delete(name);
     });
     selectedSeatNames.forEach((name) => seatMap.querySelector(`[data-seat="${name}"]`)?.classList.add('selected'));
@@ -504,6 +610,72 @@ document.querySelectorAll('[data-food]').forEach((button) => {
 });
 
 document.querySelector('#backToMovies')?.addEventListener('click', () => showView('user'));
+
+// ---------- Hitung mundur pembayaran QRIS ----------
+function formatCountdown(milliseconds) {
+    const total = Math.max(0, Math.floor(milliseconds / 1000));
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+// Menghitung mundur ke waktu expires_at (dari server). Saat habis, onExpire dipanggil sekali.
+function startCountdown(element, expiresAt, onExpire) {
+    window.clearInterval(element._timer);
+    const end = new Date(expiresAt).getTime();
+    const tick = () => {
+        const left = end - Date.now();
+        element.textContent = formatCountdown(left);
+        if (left <= 0) {
+            window.clearInterval(element._timer);
+            onExpire?.();
+        }
+    };
+    tick();
+    if (end - Date.now() > 0) element._timer = window.setInterval(tick, 1000);
+}
+
+function resetPaymentBox() {
+    const box = document.querySelector('#paymentBox');
+    if (!box) return;
+    window.clearInterval(document.querySelector('#countdownText')._timer);
+    box.hidden = true;
+    box.classList.remove('expired');
+    delete box.dataset.code;
+}
+
+function showPaymentBox(booking) {
+    const box = document.querySelector('#paymentBox');
+    const countdown = document.querySelector('#paymentCountdown');
+    const timer = document.querySelector('#countdownText');
+    resetPaymentBox();
+    box.dataset.code = booking.booking_code;
+    document.querySelector('#paymentCode').textContent = booking.booking_code;
+    document.querySelector('#paymentTotal').textContent = formatRupiah(Number(booking.total));
+    box.hidden = false;
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    if (!booking.expires_at) {
+        // Tunai di loket: tanpa timer.
+        countdown.hidden = true;
+        document.querySelector('#paymentTitle').textContent = 'Menunggu verifikasi admin';
+        document.querySelector('#paymentNote').textContent = 'Tunjukkan kode booking ini di loket. Admin akan memverifikasi pembayaran tunai kamu.';
+        return;
+    }
+
+    // QRIS: ada batas waktu.
+    countdown.hidden = false;
+    document.querySelector('#paymentTitle').textContent = 'Selesaikan pembayaran QRIS';
+    document.querySelector('#paymentNote').textContent = 'Bayar sebelum waktu habis. Kalau terlambat, pesanan kedaluwarsa dan kursi dilepas.';
+    startCountdown(timer, booking.expires_at, () => {
+        box.classList.add('expired');
+        document.querySelector('#paymentTitle').textContent = 'Pesanan kedaluwarsa';
+        document.querySelector('#paymentNote').textContent = 'Waktu pembayaran habis. Kursi sudah dilepas, silakan buat pesanan baru.';
+        const seatView = document.querySelector('#seatView');
+        if (seatView.dataset.scheduleId === String(booking.schedule_id)) {
+            seatView.dataset.bookingCreated = 'false';
+            loadSeatAvailability(booking.schedule_id);
+        }
+    });
+}
 
 function showBookingMessage(text, kind) {
     const element = document.querySelector('#bookingMessage');
@@ -524,6 +696,7 @@ function addTicketHistory(booking) {
     const row = document.createElement('div');
     row.className = 'ticket-row';
     row.dataset.status = booking.status;
+    row.dataset.code = booking.booking_code;
     const poster = document.createElement('div');
     poster.className = 'ticket-poster poster-dynamic';
     const details = document.createElement('div');
@@ -538,8 +711,20 @@ function addTicketHistory(booking) {
     code.className = 'code';
     code.textContent = booking.booking_code;
     const status = document.createElement('span');
-    status.className = `status ${booking.status === 'Berhasil' ? 'success' : 'waiting'}`;
+    const statusClass = (value) => (value === 'Berhasil' ? 'success' : ['Gagal', 'Kedaluwarsa'].includes(value) ? 'failed' : 'waiting');
+    status.className = `status ${statusClass(booking.status)}`;
     status.textContent = booking.status;
+    if (booking.status === 'Menunggu Pembayaran' && booking.expires_at) {
+        const timer = document.createElement('time');
+        timer.className = 'status-timer';
+        status.append(' · ', timer);
+        startCountdown(timer, booking.expires_at, () => {
+            row.dataset.status = 'Kedaluwarsa';
+            status.className = `status ${statusClass('Kedaluwarsa')}`;
+            status.textContent = 'Kedaluwarsa';
+            applyTicketFilter();
+        });
+    }
     const total = document.createElement('strong');
     total.textContent = formatRupiah(Number(booking.total));
     const action = document.createElement('button');
@@ -596,7 +781,9 @@ document.querySelector('#payButton')?.addEventListener('click', async () => {
         document.querySelector('#seatView').dataset.bookingCreated = 'true';
         showBookingMessage(`${result.message} Kode booking: ${result.booking.booking_code}.`, 'success');
         addTicketHistory(result.booking);
-        updateSeatSummary();
+        showPaymentBox(result.booking);
+        // Kursi yang baru dipesan langsung tampil "Sudah Dipesan".
+        loadSeatAvailability(payload.schedule_id);
     } catch (error) {
         showBookingMessage(error.message, 'error');
         updateSeatSummary();

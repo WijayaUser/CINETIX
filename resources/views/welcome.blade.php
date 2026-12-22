@@ -103,7 +103,7 @@
             <div class="tabs ticket-tabs">
                 <button type="button" class="tab active" data-status-filter="all">Semua</button>
                 <button type="button" class="tab" data-status-filter="Berhasil">Berhasil</button>
-                <button type="button" class="tab" data-status-filter="Menunggu bayar">Menunggu bayar</button>
+                <button type="button" class="tab" data-status-filter="pending">Menunggu</button>
                 <button type="button" class="tab" data-status-filter="failed">Gagal atau kedaluwarsa</button>
             </div>
             <div id="ticketList"></div>
@@ -139,7 +139,7 @@
                     <div class="seat-legend">
                         <span><i class="seat-demo available"></i>Tersedia</span>
                         <span><i class="seat-demo selected"></i>Dipilih</span>
-                        <span><i class="seat-demo booked">×</i>Sudah dipesan</span>
+                        <span><i class="seat-demo booked">×</i>Sudah Dipesan</span>
                     </div>
                 </section>
                 <aside class="booking-summary">
@@ -162,12 +162,21 @@
                     <div class="summary-total"><span>Total</span><strong id="totalPrice">Rp 0</strong></div>
                     <fieldset class="payment-options">
                         <legend>Cara bayar</legend>
-                        <label><input type="radio" name="payment" value="qris" checked>QRIS · konfirmasi admin</label>
-                        <label><input type="radio" name="payment" value="cash">Tunai di loket · konfirmasi admin</label>
+                        <label><input type="radio" name="payment" value="qris" checked>QRIS · bayar dalam 15 menit</label>
+                        <label><input type="radio" name="payment" value="cash">Tunai di loket · verifikasi admin</label>
                     </fieldset>
-                    <p class="message info payment-notice">Pesanan tidak langsung lunas. Pembayaran masih perlu dikonfirmasi admin.</p>
+                    <p class="message info payment-notice">QRIS: bayar sebelum waktu habis, kalau terlambat pesanan kedaluwarsa. Tunai: pesanan menunggu verifikasi admin tanpa batas waktu.</p>
                     <button class="primary full-width" id="payButton" disabled>Pilih kursi dulu</button>
                     <div class="message error" id="bookingMessage" hidden></div>
+                    <div class="payment-box" id="paymentBox" hidden>
+                        <p class="payment-box-title" id="paymentTitle"></p>
+                        <p class="payment-box-meta">Kode booking <strong id="paymentCode"></strong> · <strong id="paymentTotal"></strong></p>
+                        <div class="countdown" id="paymentCountdown" hidden>
+                            <span>Sisa waktu bayar</span>
+                            <time id="countdownText">15:00</time>
+                        </div>
+                        <p class="payment-box-note" id="paymentNote"></p>
+                    </div>
                 </aside>
             </div>
         </div>

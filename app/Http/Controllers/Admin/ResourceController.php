@@ -36,11 +36,17 @@ class ResourceController extends Controller
             });
         }
 
+        if ($resource === 'bookings') {
+            Booking::expireOverdue();
+        }
+
         return $model::query()->latest()->get();
     }
 
     public function stats()
     {
+        Booking::expireOverdue();
+
         return response()->json([
             'movies' => Movie::count(),
             'cinemas' => Cinema::count(),
@@ -49,7 +55,7 @@ class ResourceController extends Controller
             'snacks' => Snack::count(),
             'bookings' => Booking::count(),
             'paid_total' => Booking::where('status', 'Berhasil')->sum('total'),
-            'unpaid' => Booking::where('status', 'Menunggu bayar')->count(),
+            'unpaid' => Booking::whereIn('status', [Booking::PENDING_PAYMENT, Booking::PENDING_ADMIN])->count(),
         ]);
     }
 
@@ -179,7 +185,7 @@ class ResourceController extends Controller
                 'show_time' => ['required', 'date_format:H:i'],
                 'seats' => ['required', 'string', 'max:255'],
                 'total' => ['required', 'integer', 'min:0'],
-                'status' => ['required', 'in:Menunggu bayar,Berhasil,Gagal,Kedaluwarsa'],
+                'status' => ['required', Rule::in(Booking::STATUSES)],
                 'payment_method' => ['required', 'in:QRIS,Tunai di loket'],
             ],
         };

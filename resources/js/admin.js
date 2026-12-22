@@ -52,7 +52,7 @@ const resourceDefinitions = {
             ['show_time', 'Jam tayang', 'time', true],
             ['seats', 'Kursi', 'text', true],
             ['total', 'Total (Rp)', 'number', true],
-            ['status', 'Status', 'select', true, [['Menunggu bayar', 'Menunggu bayar'], ['Berhasil', 'Berhasil'], ['Gagal', 'Gagal'], ['Kedaluwarsa', 'Kedaluwarsa']]],
+            ['status', 'Status', 'select', true, [['Menunggu Pembayaran', 'Menunggu Pembayaran'], ['Menunggu Verifikasi Admin', 'Menunggu Verifikasi Admin'], ['Berhasil', 'Berhasil'], ['Gagal', 'Gagal'], ['Kedaluwarsa', 'Kedaluwarsa']]],
             ['payment_method', 'Cara bayar', 'select', true, [['QRIS', 'QRIS'], ['Tunai di loket', 'Tunai di loket']]],
         ],
     },

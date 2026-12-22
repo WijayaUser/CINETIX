@@ -519,3 +519,54 @@ select { min-width: 150px; }
     .account .admin-link { display: none; }
     .account-logout, .account .account-login { height: 32px; padding: 0 12px; font-size: 12px; }
 }
+
+/* ===== Kursi "Sudah Dipesan" dan panel pembayaran ===== */
+.seat-button.booked, .seat-demo.booked {
+    background: rgba(229, 83, 75, .12); border-color: rgba(229, 83, 75, .55); color: #ff8a84;
+}
+.seat-button.booked { cursor: not-allowed; opacity: .85; }
+.seat-button:disabled:hover { transform: none; }
+.status.failed { color: #ff8a84; background: rgba(229, 83, 75, .12); }
+.status-timer { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+.payment-box { margin-top: 12px; padding: 16px; border: 1px solid rgba(226, 169, 59, .4); border-radius: 12px; background: rgba(226, 169, 59, .06); display: grid; gap: 8px; }
+.payment-box.expired { border-color: rgba(229, 83, 75, .5); background: rgba(229, 83, 75, .08); }
+.payment-box-title { margin: 0; font-size: 16px; font-weight: 800; color: #fff; }
+.payment-box-meta, .payment-box-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.payment-box-meta strong { color: var(--text); }
+.countdown { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.countdown span { color: var(--muted); font-size: 13px; }
+.countdown time { color: var(--accent); font-size: 30px; font-weight: 800; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+.payment-box.expired .countdown time { color: #ff8a84; }
+
+/* ===== Dropdown filter berbentuk kapsul (senada dengan tombol kategori) ===== */
+.catalog-toolbar .filters select.is-enhanced { display: none; }
+.pill-select { position: relative; flex: 0 0 auto; }
+.pill-select-trigger {
+    display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px 0 18px;
+    border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted);
+    font-size: 14px; font-weight: 600; white-space: nowrap; transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+.pill-select-trigger:hover, .pill-select.open .pill-select-trigger { color: var(--text); border-color: #5a626e; }
+.pill-select.has-value .pill-select-trigger { color: #fff; border-color: var(--accent); }
+.pill-select-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pill-select-chevron { flex: 0 0 auto; transition: transform .2s ease; }
+.pill-select.open .pill-select-chevron { transform: rotate(180deg); }
+.pill-select-menu {
+    position: fixed; z-index: 60; max-height: 300px; overflow-y: auto; margin: 0; padding: 6px; list-style: none;
+    border: 1px solid var(--line); border-radius: 18px; background: var(--panel);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .02);
+    opacity: 0; visibility: hidden; transform: translateY(-6px);
+    transition: opacity .16s ease, transform .16s ease, visibility .16s;
+}
+.pill-select-menu.show { opacity: 1; visibility: visible; transform: none; }
+.pill-select-option {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 10px 14px; border-radius: 12px;
+    color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; transition: background .12s ease, color .12s ease;
+}
+.pill-select-option:hover, .pill-select-option:focus { background: var(--panel-2); color: var(--text); outline: none; }
+.pill-select-option[aria-selected="true"] { color: #fff; }
+.pill-select-option[aria-selected="true"]::after { content: "✓"; color: var(--accent); font-weight: 800; }
+@media (prefers-reduced-motion: reduce) {
+    .pill-select-menu, .pill-select-chevron { transition: none; }
+}

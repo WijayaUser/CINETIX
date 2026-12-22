@@ -26,7 +26,9 @@ class BookingController extends Controller
             'snacks.*.quantity' => ['required', 'integer', 'min:1', 'max:20'],
         ]);
 
-        $booking = DB::transaction(function () use ($data) {
+        $isQris = $data['payment_method'] === 'qris';
+
+        $booking = DB::transaction(function () use ($data, $isQris) {
             $schedule = Schedule::query()
                 ->with(['movie', 'studio.cinema'])
                 ->lockForUpdate()
@@ -85,13 +87,18 @@ class BookingController extends Controller
                 'show_time' => $schedule->show_time,
                 'seats' => implode(', ', $data['seats']),
                 'total' => ($schedule->price * count($data['seats'])) + $snackTotal,
-                'status' => 'Menunggu bayar',
-                'payment_method' => $data['payment_method'] === 'qris' ? 'QRIS' : 'Tunai di loket',
+                // QRIS: status Menunggu Pembayaran + batas waktu 15 menit.
+                // Tunai: langsung Menunggu Verifikasi Admin, tanpa timer.
+                'status' => $isQris ? Booking::PENDING_PAYMENT : Booking::PENDING_ADMIN,
+                'payment_method' => $isQris ? 'QRIS' : 'Tunai di loket',
+                'expires_at' => $isQris ? now()->addMinutes(Booking::QRIS_TIMEOUT_MINUTES) : null,
             ]);
         });
 
         return response()->json([
-            'message' => 'Pesanan berhasil dibuat dan masih menunggu pembayaran; pesanan belum lunas.',
+            'message' => $booking->expires_at
+                ? 'Pesanan dibuat. Selesaikan pembayaran QRIS sebelum waktu habis.'
+                : 'Pesanan dibuat dan menunggu verifikasi admin. Tunjukkan kode booking di loket.',
             'booking' => $booking,
         ], 201);
     }
@@ -106,6 +113,8 @@ class BookingController extends Controller
 
     public function history(Request $request)
     {
+        Booking::expireOverdue();
+
         return $request->user()
             ->bookings()
             ->latest()
