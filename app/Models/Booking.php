@@ -9,6 +9,19 @@ class Booking extends Model
 {
     use HasFactory;
 
+    public const PENDING_PAYMENT = 'Menunggu Pembayaran';      // QRIS, ada batas waktu
+    public const PENDING_ADMIN = 'Menunggu Verifikasi Admin';  // Tunai di loket, tanpa timer
+    public const PAID = 'Berhasil';
+    public const FAILED = 'Gagal';
+    public const EXPIRED = 'Kedaluwarsa';
+
+    public const STATUSES = [self::PENDING_PAYMENT, self::PENDING_ADMIN, self::PAID, self::FAILED, self::EXPIRED];
+
+    /** Status yang masih menahan kursi. Gagal dan Kedaluwarsa melepas kursi. */
+    public const SEAT_HOLDING = [self::PENDING_PAYMENT, self::PENDING_ADMIN, self::PAID];
+
+    public const QRIS_TIMEOUT_MINUTES = 15;
+
     protected $fillable = [
         'booking_code',
         'user_id',
@@ -24,7 +37,23 @@ class Booking extends Model
         'total',
         'status',
         'payment_method',
+        'expires_at',
     ];
+
+    protected $casts = ['expires_at' => 'datetime'];
+
+    /**
+     * Pesanan QRIS yang batas waktunya lewat otomatis menjadi Kedaluwarsa,
+     * sehingga kursinya bisa dipesan lagi.
+     */
+    public static function expireOverdue(): int
+    {
+        return static::query()
+            ->where('status', self::PENDING_PAYMENT)
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', now())
+            ->update(['status' => self::EXPIRED]);
+    }
 
     public function user()
     {

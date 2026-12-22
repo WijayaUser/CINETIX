@@ -11,7 +11,7 @@ class Schedule extends Model
     use HasFactory;
 
     /** Status pesanan yang masih menahan kursi. */
-    public const SEAT_HOLDING_STATUSES = ['Menunggu bayar', 'Berhasil'];
+    public const SEAT_HOLDING_STATUSES = Booking::SEAT_HOLDING;
 
     protected $fillable = ['movie_id', 'studio_id', 'show_date', 'show_time', 'price'];
 
@@ -54,6 +54,8 @@ class Schedule extends Model
      */
     public function takenSeats(): array
     {
+        Booking::expireOverdue();
+
         return $this->bookings()
             ->whereIn('status', self::SEAT_HOLDING_STATUSES)
             ->pluck('seats')

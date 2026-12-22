@@ -50,7 +50,7 @@ class BookingHistoryTest extends TestCase
 
         $this->postJson('/bookings', $payload)
             ->assertCreated()
-            ->assertJsonPath('booking.status', 'Menunggu bayar')
+            ->assertJsonPath('booking.status', 'Menunggu Pembayaran')
             ->assertJsonPath('booking.total', 45000);
         $this->assertDatabaseHas('bookings', ['customer_email' => 'pelanggan@example.test', 'user_id' => $customer->id]);
         $this->getJson('/my-bookings')->assertOk()->assertJsonCount(1);
