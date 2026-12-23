@@ -32,6 +32,7 @@ function applyMovieFilters() {
     const genre = document.querySelector('#genreFilter').value;
     const age = document.querySelector('#ageFilter').value;
     const minimumRating = document.querySelector('#ratingFilter').value;
+    const keyword = document.querySelector('#movieSearch').value.trim().toLocaleLowerCase('id');
     let visibleCount = 0;
 
     movieCards.forEach((card) => {
@@ -40,7 +41,8 @@ function applyMovieFilters() {
         const ageMatches = !age || card.dataset.age === age;
         const ratingMatches = !minimumRating
             || (card.dataset.ratingValue !== '' && Number(card.dataset.ratingValue) >= Number(minimumRating));
-        card.hidden = !(categoryMatches && genreMatches && ageMatches && ratingMatches);
+        const titleMatches = card.dataset.movie.toLocaleLowerCase('id').includes(keyword);
+        card.hidden = !(titleMatches && categoryMatches && genreMatches && ageMatches && ratingMatches);
         if (!card.hidden) visibleCount += 1;
     });
 
@@ -92,6 +94,8 @@ document.querySelectorAll('.tabs').forEach((group) => {
         });
     });
 });
+
+document.querySelector('#movieSearch').addEventListener('input', applyMovieFilters);
 
 ['#genreFilter', '#ageFilter', '#ratingFilter'].forEach((selector) => {
     document.querySelector(selector).addEventListener('change', applyMovieFilters);

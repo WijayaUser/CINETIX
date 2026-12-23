@@ -41,6 +41,7 @@
                         <button type="button" class="tab" role="tab" aria-selected="false" data-category-filter="Reguler">Reguler</button>
                     </div>
                     <div class="filters">
+                        <input type="search" id="movieSearch" placeholder="Cari judul film..." aria-label="Cari judul film" autocomplete="off">
                         <select id="genreFilter" aria-label="Genre">
                             <option value="">Semua genre</option>
                             @foreach ($movies->pluck('genre')->unique()->sort() as $genre)
@@ -92,7 +93,7 @@
                         <p class="admin-empty-inline">Tidak ada film yang tersedia. Admin dapat menambahkan film dari halaman kelola admin.</p>
                     @endforelse
                 </div>
-                <p id="movieFilterEmpty" class="admin-empty-inline" hidden>Tidak ada film yang cocok dengan filter ini.</p>
+                <p id="movieFilterEmpty" class="admin-empty-inline" hidden>Tidak ada film yang cocok dengan pencarian atau filter ini.</p>
             </section>
         </div>
     </main>
