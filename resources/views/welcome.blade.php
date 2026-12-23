@@ -116,7 +116,7 @@
             <h1 class="page-title">Bioskop di Pekanbaru</h1>
             <div class="cinema-grid">
                 @forelse ($cinemas as $cinema)
-                    <article><h2>{{ $cinema->name }}</h2><p>{{ $cinema->address }}</p><span>{{ $cinema->distance_km !== null ? number_format((float) $cinema->distance_km, 1, ',', '.') . ' km' : 'Jarak belum diatur' }} · {{ $cinema->studios->count() }} studio</span><a class="secondary map-link" href="{{ $cinema->map_url ?: 'https://www.google.com/maps/search/?api=1&query=' . urlencode($cinema->name . ' Pekanbaru') }}" target="_blank" rel="noopener noreferrer">Buka peta</a></article>
+                    <article><h2>{{ $cinema->name }}</h2><p>{{ $cinema->address }}</p><span>{{ $cinema->studios->count() }} studio</span><a class="secondary map-link" href="{{ $cinema->map_url ?: 'https://www.google.com/maps/search/?api=1&query=' . urlencode($cinema->name . ' Pekanbaru') }}" target="_blank" rel="noopener noreferrer">Buka peta</a></article>
                 @empty
                     <p class="admin-empty-inline">Belum ada data bioskop.</p>
                 @endforelse
@@ -163,14 +163,18 @@
                     <fieldset class="payment-options">
                         <legend>Cara bayar</legend>
                         <label><input type="radio" name="payment" value="qris" checked>QRIS · bayar dalam 15 menit</label>
-                        <label><input type="radio" name="payment" value="cash">Tunai di loket · verifikasi admin</label>
+                        <label><input type="radio" name="payment" value="cash">Tunai di loket · maks. 30 menit sebelum film</label>
                     </fieldset>
-                    <p class="message info payment-notice">QRIS: bayar sebelum waktu habis, kalau terlambat pesanan kedaluwarsa. Tunai: pesanan menunggu verifikasi admin tanpa batas waktu.</p>
+                    <p class="message info payment-notice">QRIS: bayar sebelum waktu habis, kalau terlambat pesanan kedaluwarsa. Tunai: bayar di loket paling lambat 30 menit sebelum film mulai.</p>
                     <button class="primary full-width" id="payButton" disabled>Pilih kursi dulu</button>
                     <div class="message error" id="bookingMessage" hidden></div>
                     <div class="payment-box" id="paymentBox" hidden>
                         <p class="payment-box-title" id="paymentTitle"></p>
                         <p class="payment-box-meta">Kode booking <strong id="paymentCode"></strong> · <strong id="paymentTotal"></strong></p>
+                        <figure class="payment-qr" id="paymentQr" hidden>
+                            <div id="paymentQrImage" role="img" aria-label="Kode QR pembayaran (simulasi)"></div>
+                            <figcaption>QR simulasi, tidak memindahkan uang</figcaption>
+                        </figure>
                         <div class="countdown" id="paymentCountdown" hidden>
                             <span>Sisa waktu bayar</span>
                             <time id="countdownText">15:00</time>
@@ -198,7 +202,6 @@
         <section class="schedule">
             <div class="schedule-heading">
                 <h2>Pilih tanggal dan bioskop</h2>
-                <button class="text-button" id="locationButton">Gunakan lokasi</button>
             </div>
             <div class="date-row">
                 @foreach ($schedules->pluck('show_date')->unique()->sort() as $scheduleDate)
@@ -216,7 +219,7 @@
             <div class="cinema-options" role="group" aria-label="Pilih mall">
                 @foreach ($cinemas as $cinema)
                     <button type="button" class="cinema-option" data-cinema-id="{{ $cinema->id }}" data-cinema-name="{{ $cinema->name }}">
-                        <strong>{{ $cinema->name }}</strong><span>{{ $cinema->distance_km !== null ? number_format((float) $cinema->distance_km, 1, ',', '.') . ' km · ' : '' }}{{ $cinema->studios->count() }} studio</span>
+                        <strong>{{ $cinema->name }}</strong><span>{{ $cinema->address }}</span>
                     </button>
                 @endforeach
             </div>
@@ -241,16 +244,6 @@
                 <button class="primary" id="chooseSeatsButton" disabled>Pilih jadwal dulu</button>
             </div>
         </section>
-    </dialog>
-    <dialog id="locationDialog" class="location-dialog" aria-labelledby="locationDialogTitle" aria-describedby="locationMessage">
-        <button type="button" class="dialog-close" id="locationDialogClose" aria-label="Tutup">×</button>
-        <h2 id="locationDialogTitle">Aktifkan lokasi</h2>
-        <p id="locationMessage"></p>
-        <div class="location-dialog-actions">
-            <button type="button" class="secondary" id="locationDialogDismiss">Tutup</button>
-            <button type="button" class="primary" id="locationRetry">Coba lagi</button>
-            <a class="secondary location-open-link" id="locationSecureLink" href="http://localhost:8080/CINETIX.ID/public/" target="_blank" rel="noopener noreferrer" hidden>Buka versi localhost</a>
-        </div>
     </dialog>
 </body>
 </html>

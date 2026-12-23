@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Schedule;
 use App\Models\Snack;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -59,6 +60,17 @@ class BookingController extends Controller
                 ]);
             }
 
+            // Jam tayang ditulis dalam WIB, sedangkan aplikasi menyimpan waktu dalam UTC.
+            $cashDeadline = Carbon::parse($schedule->show_date->format('Y-m-d') . ' ' . $schedule->show_time, 'Asia/Jakarta')
+                ->subMinutes(Booking::CASH_DEADLINE_MINUTES)
+                ->setTimezone(config('app.timezone'));
+
+            if (!$isQris && now()->gte($cashDeadline)) {
+                throw ValidationException::withMessages([
+                    'payment_method' => 'Bayar tunai ditutup 30 menit sebelum film mulai. Pilih QRIS atau beli langsung di loket.',
+                ]);
+            }
+
             $snackTotal = 0;
             foreach ($data['snacks'] ?? [] as $selection) {
                 $snack = Snack::query()->where('available', true)->find($selection['id']);
@@ -91,14 +103,14 @@ class BookingController extends Controller
                 // Tunai: langsung Menunggu Verifikasi Admin, tanpa timer.
                 'status' => $isQris ? Booking::PENDING_PAYMENT : Booking::PENDING_ADMIN,
                 'payment_method' => $isQris ? 'QRIS' : 'Tunai di loket',
-                'expires_at' => $isQris ? now()->addMinutes(Booking::QRIS_TIMEOUT_MINUTES) : null,
+                'expires_at' => $isQris ? now()->addMinutes(Booking::QRIS_TIMEOUT_MINUTES) : $cashDeadline,
             ]);
         });
 
         return response()->json([
-            'message' => $booking->expires_at
+            'message' => $isQris
                 ? 'Pesanan dibuat. Selesaikan pembayaran QRIS sebelum waktu habis.'
-                : 'Pesanan dibuat dan menunggu verifikasi admin. Tunjukkan kode booking di loket.',
+                : 'Pesanan dibuat. Bayar di loket paling lambat 30 menit sebelum film mulai.',
             'booking' => $booking,
         ], 201);
     }

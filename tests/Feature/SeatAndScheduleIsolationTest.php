@@ -67,7 +67,7 @@ class SeatAndScheduleIsolationTest extends TestCase
         $schedule = $this->schedule($movie, $studio, '10:00');
         $otherSchedule = $this->schedule($movie, $studio, '13:00');
 
-        $this->booking($schedule, 'A1, A2', 'Menunggu bayar');
+        $this->booking($schedule, 'A1, A2', 'Menunggu Pembayaran');
         $this->booking($schedule, 'B3', 'Berhasil');
         $this->booking($schedule, 'C4', 'Gagal');
         $this->booking($schedule, 'D5', 'Kedaluwarsa');
@@ -104,7 +104,7 @@ class SeatAndScheduleIsolationTest extends TestCase
             'seat_count' => 96,
         ]);
         $schedule = $this->schedule($this->movie('Film lepas uji'), $studio, '10:00');
-        $booking = $this->booking($schedule, 'A1', 'Menunggu bayar');
+        $booking = $this->booking($schedule, 'A1', 'Menunggu Pembayaran');
         $payload = [
             'schedule_id' => $schedule->id,
             'customer_name' => 'Pelanggan Uji',

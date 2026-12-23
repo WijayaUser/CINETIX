@@ -1,4 +1,5 @@
 import './bootstrap';
+import { qrSvg } from './qrcode';
 
 const views = {
     user: document.querySelector('#userView'),
@@ -409,71 +410,6 @@ document.querySelectorAll('.date-row button').forEach((button) => {
     });
 });
 
-const locationButton = document.querySelector('#locationButton');
-const locationDialog = document.querySelector('#locationDialog');
-const locationMessage = document.querySelector('#locationMessage');
-const locationRetry = document.querySelector('#locationRetry');
-const locationSecureLink = document.querySelector('#locationSecureLink');
-
-function showLocationMessage(message, canRetry, showLocalLink) {
-    locationMessage.textContent = message;
-    locationRetry.hidden = !canRetry;
-    locationSecureLink.hidden = !showLocalLink;
-    if (!locationDialog.open) locationDialog.showModal();
-}
-
-function requestLocation() {
-    if (!window.isSecureContext) {
-        locationButton.textContent = 'Perlu HTTPS untuk lokasi';
-        showLocationMessage(
-            'Browser memblokir lokasi melalui alamat HTTP ini. Buka versi localhost, lalu pilih Gunakan lokasi dan izinkan akses saat browser meminta izin.',
-            false,
-            true
-        );
-        return;
-    }
-
-    if (!navigator.geolocation) {
-        showLocationMessage('Browser ini tidak mendukung akses lokasi. Coba buka CineTix dengan browser lain.', false, false);
-        return;
-    }
-
-    locationButton.textContent = 'Meminta izin lokasi...';
-    navigator.geolocation.getCurrentPosition(
-        () => {
-            locationButton.textContent = 'Lokasi digunakan';
-            locationDialog.close();
-        },
-        (error) => {
-            if (error.code === error.PERMISSION_DENIED) {
-                locationButton.textContent = 'Aktifkan izin lokasi';
-                showLocationMessage(
-                    'Akses lokasi diblokir. Klik ikon pengaturan di samping alamat situs, ubah izin Lokasi menjadi Izinkan, lalu pilih Coba lagi.',
-                    true,
-                    false
-                );
-                return;
-            }
-
-            locationButton.textContent = 'Coba lokasi lagi';
-            showLocationMessage(
-                'Lokasi belum berhasil didapat. Periksa GPS dan koneksi perangkat, lalu coba lagi.',
-                true,
-                false
-            );
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
-    );
-}
-
-locationButton?.addEventListener('click', requestLocation);
-locationRetry?.addEventListener('click', requestLocation);
-document.querySelector('#locationDialogClose')?.addEventListener('click', () => locationDialog.close());
-document.querySelector('#locationDialogDismiss')?.addEventListener('click', () => locationDialog.close());
-locationDialog?.addEventListener('click', (event) => {
-    if (event.target === locationDialog) locationDialog.close();
-});
-
 const initialCinemaOption = document.querySelector('.cinema-option');
 if (initialCinemaOption) selectCinema(initialCinemaOption.dataset.cinemaId);
 
@@ -650,14 +586,22 @@ function showPaymentBox(booking) {
     box.dataset.code = booking.booking_code;
     document.querySelector('#paymentCode').textContent = booking.booking_code;
     document.querySelector('#paymentTotal').textContent = formatRupiah(Number(booking.total));
+    // QR hanya untuk pembayaran QRIS. Isinya simulasi, bukan QRIS resmi.
+    const qr = document.querySelector('#paymentQr');
+    const isQris = booking.payment_method === 'QRIS';
+    qr.hidden = !isQris;
+    if (isQris) {
+        document.querySelector('#paymentQrImage').innerHTML = qrSvg(`CINETIX-SIMULASI|${booking.booking_code}|${booking.total}`);
+    }
     box.hidden = false;
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-    if (!booking.expires_at) {
-        // Tunai di loket: tanpa timer.
+    if (!isQris) {
+        // Tunai di loket: tanpa hitung mundur, tampilkan batas waktu bayar.
         countdown.hidden = true;
         document.querySelector('#paymentTitle').textContent = 'Menunggu verifikasi admin';
-        document.querySelector('#paymentNote').textContent = 'Tunjukkan kode booking ini di loket. Admin akan memverifikasi pembayaran tunai kamu.';
+        const deadline = new Date(booking.expires_at).toLocaleString('id-ID', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
+        document.querySelector('#paymentNote').textContent = `Tunjukkan kode booking ini di loket dan bayar paling lambat ${deadline} WIB. Lewat dari itu pesanan batal.`;
         return;
     }
 
@@ -667,6 +611,7 @@ function showPaymentBox(booking) {
     document.querySelector('#paymentNote').textContent = 'Bayar sebelum waktu habis. Kalau terlambat, pesanan kedaluwarsa dan kursi dilepas.';
     startCountdown(timer, booking.expires_at, () => {
         box.classList.add('expired');
+        document.querySelector('#paymentQr').hidden = true;
         document.querySelector('#paymentTitle').textContent = 'Pesanan kedaluwarsa';
         document.querySelector('#paymentNote').textContent = 'Waktu pembayaran habis. Kursi sudah dilepas, silakan buat pesanan baru.';
         const seatView = document.querySelector('#seatView');

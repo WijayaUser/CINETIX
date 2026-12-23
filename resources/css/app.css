@@ -534,6 +534,10 @@ select { min-width: 150px; }
 .payment-box-title { margin: 0; font-size: 16px; font-weight: 800; color: #fff; }
 .payment-box-meta, .payment-box-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .payment-box-meta strong { color: var(--text); }
+.payment-qr { margin: 4px 0; display: grid; justify-items: center; gap: 6px; }
+.payment-qr[hidden] { display: none; }
+.payment-qr svg { display: block; width: 200px; max-width: 100%; border-radius: 8px; }
+.payment-qr figcaption { color: var(--muted); font-size: 12px; }
 .countdown { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
 .countdown span { color: var(--muted); font-size: 13px; }
 .countdown time { color: var(--accent); font-size: 30px; font-weight: 800; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
@@ -570,3 +574,56 @@ select { min-width: 150px; }
 @media (prefers-reduced-motion: reduce) {
     .pill-select-menu, .pill-select-chevron { transition: none; }
 }
+
+/* Efek halaman admin */
+@keyframes admin-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+    .admin-workspace section:not([hidden]), .admin-workspace .message:not([hidden]) { animation: admin-enter .35s ease both; }
+    .admin-workspace .row-enter { animation: admin-enter .35s ease both; }
+    .admin-workspace button, .admin-workspace .admin-top-actions a, .admin-workspace .stat-grid article { transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+    .admin-workspace button:hover, .admin-workspace .admin-top-actions a:hover { transform: translateY(-2px); filter: brightness(1.15); }
+    .admin-workspace button:active { transform: scale(.96); }
+    .admin-workspace .sidebar nav button:hover { transform: translateX(4px); }
+    .admin-workspace .stat-grid article:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(0, 0, 0, .35); }
+    .admin-workspace .admin-thumb { transition: transform .2s ease; }
+    .admin-workspace .admin-thumb:hover { transform: scale(1.8); }
+}
+
+/* Jendela pesan film */
+.movie-dialog { border-radius: 20px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.movie-dialog .detail-poster, .movie-dialog .trailer { border-radius: 16px; box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
+.movie-dialog .dialog-close { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--panel-2); transition: background .2s ease, transform .2s ease; }
+.movie-dialog .dialog-close:hover { background: #3a3f49; transform: rotate(90deg); }
+.movie-dialog .date-row button,
+.movie-dialog .cinema-option,
+.movie-dialog .schedule-times button { position: relative; border-radius: 14px; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background-color .18s ease; }
+.movie-dialog .date-row button:hover,
+.movie-dialog .cinema-option:hover,
+.movie-dialog .schedule-times button:hover { transform: translateY(-3px); border-color: rgba(226, 169, 59, .6); box-shadow: 0 10px 20px rgba(0, 0, 0, .35); }
+.movie-dialog .date-row button.active,
+.movie-dialog .cinema-option.active,
+.movie-dialog .schedule-times button.selected { border-color: var(--accent); background: linear-gradient(160deg, rgba(226, 169, 59, .24), rgba(226, 169, 59, .06)); box-shadow: 0 0 8px rgba(226, 169, 59, .14); }
+.movie-dialog .cinema-option.active::after { content: "✓"; position: absolute; top: 8px; right: 10px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-text); font-size: 11px; font-weight: 800; }
+.movie-dialog .schedule-times button { min-width: 100px; padding: 10px 14px; font-weight: 700; }
+.movie-dialog .schedule-row .map-link { margin-left: 10px; }
+.movie-dialog .schedule-actions .primary { height: 48px; padding: 0 28px; border-radius: 999px; font-weight: 800; box-shadow: 0 4px 10px rgba(226, 169, 59, .16); transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+.movie-dialog .schedule-actions .primary:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 6px 14px rgba(226, 169, 59, .24); }
+.movie-dialog .schedule-actions .primary:active:not(:disabled) { transform: scale(.96); }
+.movie-dialog .schedule-actions .primary:disabled { box-shadow: none; }
+
+/* Efek pop up */
+@keyframes dialog-pop { from { opacity: 0; transform: translateY(20px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes choice-pop { 0% { scale: 1; } 45% { scale: 1.07; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+    .movie-dialog[open] { animation: dialog-pop .3s cubic-bezier(.2, .9, .3, 1.2); }
+    .movie-dialog .date-row button.active,
+    .movie-dialog .cinema-option.active,
+    .movie-dialog .schedule-times button.selected { animation: choice-pop .3s ease; }
+}
+
+/* Kotak sinopsis */
+.movie-dialog .synopsis { margin: 14px 0 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); line-height: 1.7; }
+
+.movie-dialog .schedule-row .map-link { justify-self: start; display: inline-block; margin: 8px 0 0; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); text-decoration: none; font-size: 13px; transition: border-color .18s ease; }
+.movie-dialog .schedule-row .map-link:hover { border-color: var(--accent); }
+.movie-dialog .schedule-row > div { display: flex; flex-direction: column; align-items: flex-start; }

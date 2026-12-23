@@ -21,6 +21,7 @@ class Booking extends Model
     public const SEAT_HOLDING = [self::PENDING_PAYMENT, self::PENDING_ADMIN, self::PAID];
 
     public const QRIS_TIMEOUT_MINUTES = 15;
+    public const CASH_DEADLINE_MINUTES = 30; // sebelum film mulai
 
     protected $fillable = [
         'booking_code',
@@ -49,7 +50,7 @@ class Booking extends Model
     public static function expireOverdue(): int
     {
         return static::query()
-            ->where('status', self::PENDING_PAYMENT)
+            ->whereIn('status', [self::PENDING_PAYMENT, self::PENDING_ADMIN])
             ->whereNotNull('expires_at')
             ->where('expires_at', '<=', now())
             ->update(['status' => self::EXPIRED]);

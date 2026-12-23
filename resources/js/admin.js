@@ -20,8 +20,8 @@ const resourceDefinitions = {
     },
     cinemas: {
         title: 'Bioskop',
-        columns: [['name', 'Nama'], ['address', 'Alamat'], ['distance_km', 'Jarak (km)'], ['map_url', 'Tautan peta']],
-        fields: [['name', 'Nama bioskop', 'text', true], ['address', 'Alamat', 'text', true], ['distance_km', 'Jarak (km)', 'number', false], ['map_url', 'Tautan Google Maps', 'url', false]],
+        columns: [['name', 'Nama'], ['address', 'Alamat'], ['map_url', 'Tautan peta']],
+        fields: [['name', 'Nama bioskop', 'text', true], ['address', 'Alamat', 'text', true], ['map_url', 'Tautan Google Maps', 'url', false]],
     },
     studios: {
         title: 'Studio',
@@ -76,6 +76,48 @@ function showMessage(text, kind = 'success') {
     message.textContent = text;
     message.className = `message ${kind}`;
     message.hidden = false;
+}
+
+// Jam 24 jam dengan keterangan bahasa Indonesia, tanpa AM/PM.
+function formatJam(time) {
+    const [hour, minute] = String(time).slice(0, 5).split(':');
+    const h = Number(hour);
+    const period = h < 4 ? 'malam' : h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam';
+    return `${hour}.${minute} ${period}`;
+}
+
+// Kolom angka yang boleh berkoma.
+const decimalFields = ['rating', 'distance_km'];
+
+// "7,5" menjadi "7.5"; "40.000" menjadi "40000". Isian lain dibiarkan agar ditolak server.
+function parseAngka(text, kind) {
+    const value = String(text).trim();
+    if (kind === 'decimal') return value.replace(',', '.');
+    return /^\d{1,3}(\.\d{3})+$/.test(value) ? value.replaceAll('.', '') : value;
+}
+
+// "16.00", "16:00", "1600", atau "16" menjadi "16:00". Kembalikan null bila bukan jam yang benar.
+function parseJam(text) {
+    const match = String(text).trim().match(/^(\d{1,2})(?:[.:]?(\d{2}))?$/);
+    if (!match) return null;
+    const hour = Number(match[1]);
+    const minute = Number(match[2] ?? 0);
+    if (hour > 23 || minute > 59) return null;
+    return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+// Keterangan pagi/siang/sore/malam muncul otomatis di bawah kolom jam.
+function attachJamHint(input) {
+    const hint = document.createElement('small');
+    const update = () => {
+        const time = parseJam(input.value);
+        const invalid = input.value.trim() !== '' && !time;
+        input.setCustomValidity(invalid ? 'Tulis jam 00.00 sampai 23.59, contoh 16.00.' : '');
+        hint.textContent = time ? formatJam(time) : invalid ? 'Jam belum benar' : '';
+    };
+    input.addEventListener('input', update);
+    update();
+    return hint;
 }
 
 async function request(url, options = {}) {
@@ -134,12 +176,29 @@ async function loadStats() {
     }
 }
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// Angka statistik naik dari 0 ke nilai aslinya.
+function countUp(element, target, duration = 700) {
+    if (reducedMotion.matches || !target) return;
+    let start = null;
+    element.textContent = '0';
+    const step = (now) => {
+        start ??= now;
+        const progress = Math.min((now - start) / duration, 1);
+        element.textContent = Math.round(target * (1 - (1 - progress) ** 3));
+        if (progress < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+}
+
 function statCard(label, value) {
     const card = document.createElement('article');
     const title = document.createElement('p');
     const number = document.createElement('strong');
     title.textContent = label;
     number.textContent = value;
+    if (typeof value === 'number') countUp(number, value);
     card.append(title, number);
     return card;
 }
@@ -183,6 +242,11 @@ async function loadRecords() {
     try {
         records = await request(`/admin/data/${activeResource}`);
         renderTable();
+        // Baris muncul bergantian hanya saat data dimuat, bukan setiap mengetik di pencarian.
+        [...tableBody.children].forEach((row, index) => {
+            row.style.animationDelay = `${Math.min(index, 10) * 50}ms`;
+            row.classList.add('row-enter');
+        });
     } catch (error) {
         showMessage(error.message, 'error');
     }
@@ -222,7 +286,7 @@ function renderTable() {
                     : ['show_date', 'available_from'].includes(key)
                         ? String(value).slice(0, 10)
                         : ['show_time'].includes(key)
-                            ? String(value).slice(0, 5)
+                            ? formatJam(value)
                             : value;
             }
             row.append(cell);
@@ -266,17 +330,18 @@ async function openEditor(record = null) {
         if (record && type !== 'file') {
             const value = record[name] ?? '';
             control.value = type === 'date' ? String(value).slice(0, 10)
-                : type === 'time' ? String(value).slice(0, 5)
+                : type === 'time' ? String(value).slice(0, 5).replace(':', '.')
                     : value;
             if (type === 'select' && name === 'available') control.value = record.available ? '1' : '0';
         }
-        if (record?.[name === 'poster' ? 'poster_path' : name === 'photo' ? 'photo_path' : name]) {
+        if (type === 'file' && record?.[name === 'poster' ? 'poster_path' : 'photo_path']) {
             const existing = document.createElement('small');
             existing.textContent = `Saat ini: ${record[name === 'poster' ? 'poster_path' : 'photo_path']}`;
             wrapper.append(caption, control, existing);
         } else {
             wrapper.append(caption, control);
         }
+        if (type === 'time') wrapper.append(attachJamHint(control));
         fields.append(wrapper);
     }
     document.querySelector('#editorTitle').textContent = record ? 'Ubah data' : 'Tambah data';
@@ -293,6 +358,17 @@ async function createInput(name, type, required, choices) {
     } else if (type === 'select') {
         input = document.createElement('select');
         choices.forEach(([value, label]) => input.add(new Option(label, value)));
+    } else if (type === 'time' || type === 'number') {
+        // Diketik bebas, tanpa tombol naik/turun dan tanpa AM/PM.
+        input = document.createElement('input');
+        input.type = 'text';
+        input.inputMode = type === 'time' || decimalFields.includes(name) ? 'decimal' : 'numeric';
+        if (type === 'time') {
+            input.placeholder = 'Contoh: 16.00';
+            input.maxLength = 5;
+        } else {
+            input.dataset.number = decimalFields.includes(name) ? 'decimal' : 'integer';
+        }
     } else if (type.startsWith('reference:')) {
         input = document.createElement('select');
         const resource = type.split(':')[1];
@@ -303,7 +379,6 @@ async function createInput(name, type, required, choices) {
         input = document.createElement('input');
         input.type = type;
         if (type === 'file') input.accept = 'image/jpeg,image/png,image/webp';
-        if (type === 'number') input.step = name === 'rating' ? '0.1' : '1';
     }
     input.name = name;
     input.required = required;
@@ -351,6 +426,13 @@ form.addEventListener('submit', async (event) => {
     for (const [key, value] of [...data.entries()]) {
         if (value === '') data.delete(key);
     }
+    form.querySelectorAll('input[name="show_time"]').forEach((input) => {
+        const time = parseJam(input.value);
+        if (time) data.set('show_time', time);
+    });
+    form.querySelectorAll('input[data-number]').forEach((input) => {
+        if (data.has(input.name)) data.set(input.name, parseAngka(input.value, input.dataset.number));
+    });
     if (editingId) data.append('_method', 'PUT');
     try {
         const url = `/admin/data/${activeResource}${editingId ? `/${editingId}` : ''}`;
